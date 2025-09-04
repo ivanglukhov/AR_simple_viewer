@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Viewer Platform</title>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .upload-section {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .preview-section {
+            flex: 2;
+            min-width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #fdbb2d, #b21f1f);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px 5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, #1a2a6c, #4a00e0);
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fdbb2d;
+            cursor: pointer;
+        }
+        
+        .preview-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            min-height: 300px;
+        }
+        
+        #ar-scene {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            margin-top: 20px;
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+            margin: 15px 0;
+        }
+        
+        .instructions li {
+            margin-bottom: 10px;
+        }
+        
+        .marker {
+            display: inline-block;
+            background: white;
+            padding: 5px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .marker img {
+            max-width: 100%;
+            height: auto;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AR Viewer Platform</h1>
+            <p class="subtitle">Загрузите 3D модель и просмотрите её в дополненной реальности</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="upload-section">
+                <h2 class="section-title">Загрузка модели</h2>
+                
+                <div class="upload-area" id="drop-area">
+                    <div class="upload-icon">📤</div>
+                    <p>Перетащите GLTF/GLB файл сюда или</p>
+                    <button class="btn" id="browse-btn">Выбрать файл</button>
+                    <input type="file" id="file-input" class="file-input" accept=".gltf,.glb">
+                </div>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label class="control-label">Масштаб модели</label>
+                        <input type="range" min="1" max="100" value="20" class="slider" id="scale-slider">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label class="control-label">Поворот модели</label>
+                        <input type="range" min="0" max="360" value="0" class="slider" id="rotation-slider">
+                    </div>
+                </div>
+                
+                <button class="btn" id="start-ar">Запуск AR</button>
+                <button class="btn btn-secondary" id="reset">Сброс</button>
+            </div>
+            
+            <div class="preview-section">
+                <h2 class="section-title">Превью</h2>
+                <div class="preview-container">
+                    <a-scene id="ar-scene" embedded arjs="sourceType: webcam; debugUIEnabled: false;" vr-mode-ui="enabled: false">
+                        <a-marker type="pattern" preset="custom" url="https://arjs-cors-proxy.herokuapp.com/https://raw.githack.com/AR-js-org/AR.js/master/aframe/examples/image-tracking/nft/trex/pattern-trex.patt">
+                            <a-entity id="model-entity" position="0 0 0" scale="0.2 0.2 0.2" rotation="0 0 0"></a-entity>
+                        </a-marker>
+                        <a-entity camera></a-entity>
+                    </a-scene>
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h2 class="section-title">Как использовать</h2>
+            <ol>
+                <li>Загрузите модель в формате GLTF или GLB с помощью кнопки выше</li>
+                <li>Настройте масштаб и поворот модели при необходимости</li>
+                <li>Нажмите "Запуск AR" для активации камеры</li>
+                <li>Наведите камеру на маркер для отображения 3D модели</li>
+                <li>Используйте кнопку "Сброс" для загрузки новой модели</li>
+            </ol>
+            
+            <p>Для тестирования распечатайте этот маркер:</p>
+            <div class="marker">
+                <img src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/examples/image-tracking/nft/trex/pattern-trex.png" alt="AR Marker">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('file-input');
+            const browseBtn = document.getElementById('browse-btn');
+            const dropArea = document.getElementById('drop-area');
+            const startArBtn = document.getElementById('start-ar');
+            const resetBtn = document.getElementById('reset');
+            const scaleSlider = document.getElementById('scale-slider');
+            const rotationSlider = document.getElementById('rotation-slider');
+            const modelEntity = document.getElementById('model-entity');
+            
+            let currentModelUrl = null;
+            
+            // Обработчики для кнопки выбора файла
+            browseBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // Обработчики для drag and drop
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+            
+            function highlight() {
+                dropArea.style.borderColor = '#fdbb2d';
+                dropArea.style.backgroundColor = 'rgba(253, 187, 45, 0.1)';
+            }
+            
+            function unhighlight() {
+                dropArea.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+                dropArea.style.backgroundColor = 'transparent';
+            }
+            
+            dropArea.addEventListener('drop', handleDrop, false);
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                handleFiles(files);
+            }
+            
+            fileInput.addEventListener('change', function() {
+                handleFiles(this.files);
+            });
+            
+            function handleFiles(files) {
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (file.type === 'model/gltf-binary' || file.name.endsWith('.glb') || file.name.endsWith('.gltf')) {
+                        const url = URL.createObjectURL(file);
+                        loadModel(url);
+                    } else {
+                        alert('Пожалуйста, выберите файл в формате GLTF или GLB');
+                    }
+                }
+            }
+            
+            function loadModel(url) {
+                // Очищаем предыдущую модель
+                while (modelEntity.firstChild) {
+                    modelEntity.removeChild(modelEntity.firstChild);
+                }
+                
+                // Создаем новую модель
+                const entity = document.createElement('a-entity');
+                entity.setAttribute('gltf-model', `url(${url})`);
+                modelEntity.appendChild(entity);
+                
+                currentModelUrl = url;
+                
+                // Применяем текущие настройки
+                updateModelTransform();
+            }
+            
+            // Обработчики для контролов
+            scaleSlider.addEventListener('input', updateModelTransform);
+            rotationSlider.addEventListener('input', updateModelTransform);
+            
+            function updateModelTransform() {
+                const scaleValue = scaleSlider.value / 10;
+                modelEntity.setAttribute('scale', `${scaleValue} ${scaleValue} ${scaleValue}`);
+                
+                const rotationValue = rotationSlider.value;
+                modelEntity.setAttribute('rotation', `0 ${rotationValue} 0`);
+            }
+            
+            // Загрузка демо-модели по умолчанию
+            loadModel('https://arjs-cors-proxy.herokuapp.com/https://raw.githack.com/AR-js-org/AR.js/master/aframe/examples/image-tracking/nft/trex/scene.gltf');
+            
+            // Обработчики для кнопок
+            startArBtn.addEventListener('click', () => {
+                alert('AR режим активирован! Наведите камеру на маркер для отображения модели.');
+            });
+            
+            resetBtn.addEventListener('click', () => {
+                // Сбрасываем значения
+                scaleSlider.value = 20;
+                rotationSlider.value = 0;
+                updateModelTransform();
+                
+                // Загружаем демо-модель
+                loadModel('https://arjs-cors-proxy.herokuapp.com/https://raw.githack.com/AR-js-org/AR.js/master/aframe/examples/image-tracking/nft/trex/scene.gltf');
+            });
+        });
+    </script>
+</body>
+</html>
